@@ -26,7 +26,14 @@ a:hover, summary:hover { color: #bf9aff }
   gap: 14px;
   font-size: 15px;
 }
-span { font-size: 20px }
+.arrow {
+  flex: none;
+  vertical-align: middle;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+}
+.pill .arrow { font-size: 20px }
 .pill:hover { transform: translateY(-3px); border-color: #bf9aff }
 .actions { gap: 14px; margin-top: 35px }
 .actions .pill { height: 54px; padding: 0 25px }

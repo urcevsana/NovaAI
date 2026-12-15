@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Nova AI Studio — Websites, Chatbots & Automation</title>
-  <link rel="stylesheet" href="style.css">
-  <script defer src="script.js"></script>
+  <link rel="stylesheet" href="style.css?v=2">
+  <script defer src="script.js?v=2"></script>
 </head>
 <body id="top">
 <header>
@@ -72,28 +72,51 @@
     <h2>Let’s talk about your project.</h2>
     <form id="inquiry" autocomplete="off" aria-label="Project inquiry" aria-describedby="demo-note">
       <div id="demo-note">Demo mode · All fields are required. Nothing is sent or saved.</div>
-      <label>Your name
-        <input type="text" required pattern=".*\S.*" title="Enter your name">
-      </label>
-      <label>Email
-        <input type="email" required pattern=".+@.+\..+" title="Enter an email address such as name@example.com">
-      </label>
-      <label>Service
-        <select required>
-          <option value="" selected disabled>Choose a service</option>
-          <option>Website Development</option>
-          <option>AI Chatbot</option>
-          <option>Business Automation</option>
-          <option>Other</option>
-        </select>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-      </label>
-      <label>Estimated budget (€)
-        <input type="number" inputmode="decimal" min="0.01" step="0.01" required>
-      </label>
-      <label class="description">Project description
-        <textarea rows="4" required placeholder="What would you like to build?"></textarea>
-      </label>
+      <div class="field client">
+        <label for="project-client">Your name</label>
+        <input type="text" placeholder="Full name" pattern=".*\S.*" id="project-client" required aria-describedby="client-error">
+        <span class="error" id="client-error"></span>
+      </div>
+      <div class="field email">
+        <label for="project-email">Email</label>
+        <input type="email" placeholder="you@example.com" pattern=".+@.+\..+" id="project-email" required aria-describedby="email-error">
+        <span class="error" id="email-error"></span>
+      </div>
+      <div class="field service">
+        <label for="project-service">Service</label>
+        <div class="choice">
+          <select id="project-service" required aria-describedby="service-error">
+            <option value="" selected disabled>Choose a service</option>
+            <option>Website Development</option>
+            <option>AI Chatbot</option>
+            <option>Business Automation</option>
+            <option>Other</option>
+          </select>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </div>
+        <span class="error" id="service-error"></span>
+      </div>
+      <div class="field budget">
+        <label for="project-budget">Estimated budget (€)</label>
+        <div class="choice">
+          <select id="project-budget" required aria-describedby="budget-error">
+            <option value="" selected disabled>Choose a range</option>
+            <option>Under €1,000</option>
+            <option>€1,000 – €2,499</option>
+            <option>€2,500 – €4,999</option>
+            <option>€5,000 – €9,999</option>
+            <option>€10,000+</option>
+            <option>Not decided yet</option>
+          </select>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </div>
+        <span class="error" id="budget-error"></span>
+      </div>
+      <div class="field description">
+        <label for="project-description">Project description</label>
+        <textarea rows="4" placeholder="What would you like to build?" id="project-description" required aria-describedby="description-error"></textarea>
+        <span class="error" id="description-error"></span>
+      </div>
       <button class="pill primary" type="submit" disabled>Check inquiry <svg class="arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14"/></svg></button>
       <div role="status"></div>
     </form>

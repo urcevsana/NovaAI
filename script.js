@@ -63,17 +63,38 @@ new IntersectionObserver(updateMotion).observe(canvas);
 updateMotion();
 
 const inquiry = document.querySelector('#inquiry');
-const description = inquiry.querySelector('textarea');
 const inquiryStatus = inquiry.querySelector('[role="status"]');
+const fields = [...inquiry.querySelectorAll('[required]')];
+const messages = {
+  'project-client': 'Enter your name.',
+  'project-email': 'Enter a valid email address, such as you@example.com.',
+  'project-service': 'Choose a service.',
+  'project-budget': 'Choose a range or select “Not decided yet”.',
+  'project-description': 'Describe your project.'
+};
 
-inquiry.addEventListener('input', () => {
+function validateField(field) {
+  const valid = field.value.trim() !== '' && field.validity.valid;
+  const error = document.getElementById(field.getAttribute('aria-describedby'));
+  error.textContent = valid ? '' : messages[field.id];
+  field.setAttribute('aria-invalid', String(!valid));
+  return valid;
+}
+
+inquiry.addEventListener('input', ({ target }) => {
   inquiryStatus.textContent = '';
-  description.setCustomValidity(description.value && !description.value.trim()
-    ? 'Describe your project.' : '');
+  if (target.hasAttribute('aria-invalid')) validateField(target);
 });
 
 inquiry.addEventListener('submit', event => {
   event.preventDefault();
+  const invalid = fields.filter(field => !validateField(field));
+  if (invalid.length) {
+    inquiryStatus.textContent = '';
+    invalid[0].focus();
+    return;
+  }
   inquiryStatus.textContent = 'Demo mode. Your inquiry was not sent or saved.';
 });
+inquiry.noValidate = true;
 inquiry.querySelector('button').disabled = false;

@@ -1,0 +1,84 @@
+.site-live .upgrade { display: none }
+html:not(.site-live) body {
+  width: 100%;
+  background: radial-gradient(ellipse at 50% 36%, #23133e 0%, transparent 52%),
+              radial-gradient(ellipse at 90% 100%, #150e24, transparent 38%), #060608;
+}
+.upgrade {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  min-height: 100vh;
+  min-height: 100svh;
+  width: min(88%, 1200px);
+  margin: auto;
+  text-align: center;
+}
+.upgrade-brand {
+  justify-content: center;
+  gap: 9px;
+  font-size: 21px;
+  font-weight: bold;
+  letter-spacing: -.9px;
+}
+.upgrade-brand svg { width: 36px; color: #a574ff }
+.upgrade main { align-self: center; padding: 10px 0 44px }
+.orbit {
+  display: block;
+  width: min(78vw, clamp(184px, 38vh, 390px));
+  margin: 0 auto 24px;
+  background: radial-gradient(circle, #9755ff44, #702aff18 42%, transparent 70%);
+}
+.orbit-spin { filter: drop-shadow(0 0 5px #9045ff99) }
+.orbit-star { filter: drop-shadow(0 0 10px #d2aaff) }
+.upgrade-label {
+  font: clamp(10px, 2.6vw, 12px)/1.5 monospace;
+  letter-spacing: .16em;
+  color: #c9a5ff;
+}
+.upgrade h1 {
+  font-size: clamp(38px, 6.7vw, 88px);
+  text-wrap: balance;
+  margin: 20px auto;
+}
+.upgrade p {
+  max-width: 46ch;
+  margin: auto;
+  font-size: clamp(16px, 1.6vw, 19px);
+  color: #c1becb;
+  text-wrap: balance;
+}
+.upgrade-loader {
+  width: 156px;
+  height: 3px;
+  background: #39294f;
+  margin: 34px auto 0;
+  overflow: hidden;
+  border-radius: 4px;
+}
+.upgrade-loader::before {
+  content: '';
+  display: block;
+  height: 100%;
+  width: 50%;
+  background: linear-gradient(90deg, transparent, #a574ff, #eadbff, #a574ff, transparent);
+  transform: translateX(50%);
+}
+.upgrade footer { justify-content: center; font-size: 13px }
+@media (max-height: 700px) {
+  .upgrade-brand, .upgrade footer { padding: 14px 0 }
+  .upgrade main { padding: 4px 0 20px }
+  .orbit { width: min(65vw, 32vh); margin-bottom: 12px }
+  .upgrade h1 { margin: 14px auto }
+  .upgrade-loader { margin-top: 20px }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .orbit-spin { animation: orbit-turn 32s linear infinite }
+  .orbit-star { animation: orbit-pulse 3s ease-in-out infinite alternate }
+  .upgrade-loader::before { animation: upgrade-sweep 2.3s ease-in-out infinite alternate }
+}
+@keyframes orbit-turn { to { transform: rotate(360deg) } }
+@keyframes orbit-pulse { to { transform: scale(.72); opacity: .7 } }
+@keyframes upgrade-sweep {
+  from { transform: translateX(-25%) }
+  to { transform: translateX(125%) }
+}

@@ -105,6 +105,55 @@ details p { padding: 0 0 25px 55px }
 #contact em { font-size: clamp(24px,3vw,42px) }
 #contact p, footer { font-size: 14px; color: #a5a2ad }
 #contact p { margin-top: 18px }
+#inquiry {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+  max-width: 760px;
+  margin: 0 auto 40px;
+  padding: clamp(16px, 4vw, 32px);
+  text-align: left;
+  background: linear-gradient(140deg,#17131f,#0c0c10 70%);
+  border: 1px solid #2a2732;
+  border-radius: 20px;
+  color-scheme: dark;
+  font-size: 15px;
+}
+#inquiry > div, #inquiry .description { grid-column: 1 / -1 }
+#demo-note { color: #c1becb; line-height: 1.5 }
+#inquiry label { position: relative; min-width: 0 }
+#inquiry :is(input, select, textarea) {
+  display: block;
+  width: 100%;
+  margin-top: 9px;
+  padding: 13px;
+  font: 16px/1.4 Arial, sans-serif;
+  color: inherit;
+  background: #0c0c10;
+  border: 1px solid #65616e;
+  border-radius: 12px;
+}
+#inquiry textarea { resize: vertical; min-height: 100px }
+#inquiry textarea::placeholder { color: #a5a2ad }
+#inquiry select { appearance: none; padding-right: 36px; cursor: pointer }
+#inquiry select + svg { position: absolute; right: 13px; bottom: 17px; pointer-events: none }
+#inquiry :focus-visible { outline: 2px solid #bf9aff; outline-offset: 3px }
+#inquiry :user-invalid { border-color: #ff9da9 }
+#inquiry button {
+  grid-column: 1 / -1;
+  justify-self: center;
+  height: 50px;
+  padding: 0 28px;
+  color: white;
+  cursor: pointer;
+  transition: .25s;
+}
+#inquiry [role="status"] { color: #d9c4ff; text-align: center; line-height: 1.5 }
+#inquiry [role="status"]:empty { position: absolute }
+@media(max-width: 640px) {
+  #inquiry { grid-template-columns: minmax(0, 1fr); gap: 18px }
+  #inquiry button { width: 100% }
+}
 @media(max-width: 850px) {
   .grid { grid-template-columns: 1fr }
   nav { gap: 16px }

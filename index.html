@@ -70,6 +70,33 @@
   <section id="contact">
     <small>Contact</small>
     <h2>Let’s talk about your project.</h2>
+    <form id="inquiry" autocomplete="off" aria-label="Project inquiry" aria-describedby="demo-note">
+      <div id="demo-note">Demo mode · All fields are required. Nothing is sent or saved.</div>
+      <label>Your name
+        <input type="text" required pattern=".*\S.*" title="Enter your name">
+      </label>
+      <label>Email
+        <input type="email" required pattern=".+@.+\..+" title="Enter an email address such as name@example.com">
+      </label>
+      <label>Service
+        <select required>
+          <option value="" selected disabled>Choose a service</option>
+          <option>Website Development</option>
+          <option>AI Chatbot</option>
+          <option>Business Automation</option>
+          <option>Other</option>
+        </select>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </label>
+      <label>Estimated budget (€)
+        <input type="number" inputmode="decimal" min="0.01" step="0.01" required>
+      </label>
+      <label class="description">Project description
+        <textarea rows="4" required placeholder="What would you like to build?"></textarea>
+      </label>
+      <button class="pill primary" type="submit" disabled>Check inquiry <svg class="arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14"/></svg></button>
+      <div role="status"></div>
+    </form>
     <em>hello@nova.example</em>
     <p>Demo address only. This fictional studio does not receive email.</p>
   </section>

@@ -61,3 +61,19 @@ function updateMotion() {
 reducedMotion.addEventListener('change', updateMotion);
 new IntersectionObserver(updateMotion).observe(canvas);
 updateMotion();
+
+const inquiry = document.querySelector('#inquiry');
+const description = inquiry.querySelector('textarea');
+const inquiryStatus = inquiry.querySelector('[role="status"]');
+
+inquiry.addEventListener('input', () => {
+  inquiryStatus.textContent = '';
+  description.setCustomValidity(description.value && !description.value.trim()
+    ? 'Describe your project.' : '');
+});
+
+inquiry.addEventListener('submit', event => {
+  event.preventDefault();
+  inquiryStatus.textContent = 'Demo mode. Your inquiry was not sent or saved.';
+});
+inquiry.querySelector('button').disabled = false;

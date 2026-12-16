@@ -166,7 +166,7 @@ inquiry.addEventListener('submit', async event => {
 
   setSending(true);
   inquiryStatus.classList.remove('failed');
-  inquiryStatus.textContent = 'Sending your test inquiry…';
+  inquiryStatus.textContent = 'Sending your inquiry…';
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 20000);
   try {
@@ -180,24 +180,31 @@ inquiry.addEventListener('submit', async event => {
       signal: controller.signal,
       redirect: 'error'
     });
-    if (response.status === 200) {
-      inquiryStatus.textContent = 'Validation successful. Test inquiry was not saved.';
-      return;
+    if (response.status === 201) {
+      const result = await response.json();
+      if (result?.success === true) {
+        inquiry.reset();
+        for (const field of fields) field.removeAttribute('aria-invalid');
+        inquiryStatus.textContent = 'Your inquiry has been submitted successfully!';
+        return;
+      }
     }
     const errors = {
       400: 'Check your entries and verify again.',
       403: 'Verification was rejected. Please verify again.',
-      429: 'Too many attempts. Wait a few minutes before trying again.',
-      500: 'The server could not validate your inquiry. Please try again later.',
-      503: 'Validation is temporarily unavailable. Please try again later.'
+      413: 'Your inquiry is too large. Shorten your message and try again.',
+      429: 'Too many requests. Please try again in a minute.',
+      500: 'The server could not process your inquiry. Please try again later.',
+      503: 'Submission is temporarily unavailable. Please try again later.'
     };
     inquiryStatus.classList.add('failed');
-    inquiryStatus.textContent = errors[response.status] || 'Unexpected server response. Please try again later.';
+    inquiryStatus.textContent = errors[response.status] || 'Unexpected server response. We could not confirm submission.';
   } catch (error) {
     inquiryStatus.classList.add('failed');
-    inquiryStatus.textContent = error.name === 'AbortError'
-      ? 'Validation timed out. Please try again.'
-      : 'Could not reach the server. Check your connection and try again.';
+    const prefix = error.name === 'AbortError' ? 'The request timed out.'
+      : error.name === 'SyntaxError' ? 'Unexpected server response.'
+      : 'Check your network connection.';
+    inquiryStatus.textContent = prefix + ' We could not confirm submission.';
   } finally {
     clearTimeout(timeout);
     updateVerification('');

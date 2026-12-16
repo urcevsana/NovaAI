@@ -119,6 +119,7 @@ details p { padding: 0 0 25px 55px }
   color-scheme: dark;
   font-size: 15px;
 }
+#inquiry .verification { min-width: 0; grid-column: 1 / -1 }
 #test-note, #inquiry .description, #inquiry button, #inquiry [role="status"] {
   grid-column: 1 / -1;
 }

@@ -86,19 +86,68 @@ inquiry.addEventListener('input', ({ target }) => {
   if (target.hasAttribute('aria-invalid')) validateField(target);
 });
 
-const submitButton = inquiry.querySelector('button');
+const submitButton = inquiry.querySelector('[type="submit"]');
 const buttonLabel = submitButton.querySelector('span');
 const idleLabel = buttonLabel.textContent;
 
-function setSending(sending) {
-  submitButton.disabled = sending;
+const widget = document.getElementById('turnstile');
+const verificationError = document.getElementById('verification-error');
+let widgetId;
+let turnstileToken = '';
+let sending = false;
+
+function updateVerification(token, error = '') {
+  turnstileToken = token;
+  verificationError.textContent = error;
+  submitButton.disabled = sending || !turnstileToken;
+}
+
+function verificationFailed() {
+  updateVerification('', 'Verification failed. Check your connection or content blocker and retry verification.');
+}
+
+function loadTurnstile() {
+  const api = document.createElement('script');
+  api.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+  api.async = true;
+  api.onerror = () => updateVerification('', 'Verification could not load. Check your connection and reload the page.');
+  api.onload = () => {
+    let size;
+    // Flexible widgets require at least 300px of available width.
+    new ResizeObserver(() => {
+      const nextSize = widget.clientWidth < 300 ? 'compact' : 'flexible';
+      if (size === nextSize) return;
+      size = nextSize;
+      updateVerification('');
+      try {
+        if (widgetId != null) turnstile.remove(widgetId);
+        widgetId = turnstile.render(widget, {
+          sitekey: TURNSTILE_SITE_KEY,
+          theme: 'dark',
+          size,
+          callback: token => updateVerification(token),
+          'expired-callback': () => updateVerification('', 'Verification expired. Please verify again.'),
+          'timeout-callback': () => updateVerification('', 'Verification timed out. Please verify again.'),
+          'error-callback': verificationFailed
+        });
+      } catch {
+        verificationFailed();
+      }
+    }).observe(widget);
+  };
+  document.head.append(api);
+}
+
+function setSending(active) {
+  sending = active;
+  submitButton.disabled = sending || !turnstileToken;
   buttonLabel.textContent = sending ? 'Sending…' : idleLabel;
   for (const field of fields) field.disabled = sending;
 }
 
 inquiry.addEventListener('submit', async event => {
   event.preventDefault();
-  if (MAINTENANCE_MODE || submitButton.disabled) return;
+  if (MAINTENANCE_MODE || sending || !turnstileToken) return;
   const invalid = fields.filter(field => !validateField(field));
   if (invalid.length) {
     inquiryStatus.textContent = '';
@@ -111,7 +160,8 @@ inquiry.addEventListener('submit', async event => {
     email: inquiry.querySelector('#project-email').value.trim(),
     service: inquiry.querySelector('#project-service').value,
     budget: inquiry.querySelector('#project-budget').value,
-    message: inquiry.querySelector('#project-description').value.trim()
+    message: inquiry.querySelector('#project-description').value.trim(),
+    turnstileToken
   };
 
   setSending(true);
@@ -120,32 +170,44 @@ inquiry.addEventListener('submit', async event => {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 20000);
   try {
-    const response = await fetch(SUPABASE_REST_URL + 'inquiries', {
+    const response = await fetch(SUPABASE_PROJECT_URL + '/functions/v1/submit-inquiry', {
       method: 'POST',
       headers: {
         apikey: SUPABASE_PUBLISHABLE_KEY,
-        'Content-Type': 'application/json',
-        Prefer: 'return=minimal'
+        'Content-Type': 'application/json'
       },
       body: JSON.stringify(payload),
       signal: controller.signal,
       redirect: 'error'
     });
-    if (!response.ok) {
-      inquiryStatus.classList.add('failed');
-      inquiryStatus.textContent = 'The server rejected your inquiry. Your entries are still here. Please try again later.';
+    if (response.status === 200) {
+      inquiryStatus.textContent = 'Validation successful. Test inquiry was not saved.';
       return;
     }
-    inquiry.reset();
-    for (const field of fields) field.removeAttribute('aria-invalid');
-    inquiryStatus.textContent = 'Your test inquiry was submitted successfully.';
-  } catch {
+    const errors = {
+      400: 'Check your entries and verify again.',
+      403: 'Verification was rejected. Please verify again.',
+      429: 'Too many attempts. Wait a few minutes before trying again.',
+      500: 'The server could not validate your inquiry. Please try again later.',
+      503: 'Validation is temporarily unavailable. Please try again later.'
+    };
     inquiryStatus.classList.add('failed');
-    inquiryStatus.textContent = 'We could not confirm delivery. Your entries are still here. Check your connection before retrying.';
+    inquiryStatus.textContent = errors[response.status] || 'Unexpected server response. Please try again later.';
+  } catch (error) {
+    inquiryStatus.classList.add('failed');
+    inquiryStatus.textContent = error.name === 'AbortError'
+      ? 'Validation timed out. Please try again.'
+      : 'Could not reach the server. Check your connection and try again.';
   } finally {
     clearTimeout(timeout);
+    updateVerification('');
     setSending(false);
+    try {
+      turnstile.reset(widgetId);
+    } catch {
+      verificationFailed();
+    }
   }
 });
 inquiry.noValidate = true;
-setSending(false);
+if (!MAINTENANCE_MODE) loadTurnstile();

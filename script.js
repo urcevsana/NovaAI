@@ -92,69 +92,97 @@ const idleLabel = buttonLabel.textContent;
 
 const widget = document.getElementById('turnstile');
 const verificationError = document.getElementById('verification-error');
-let widgetId;
-let turnstileToken = '';
-let sending = false;
-
-function updateVerification(token, error = '') {
-  turnstileToken = token;
-  verificationError.textContent = error;
-  submitButton.disabled = sending || !turnstileToken;
-}
-
-function verificationFailed() {
-  updateVerification('', 'Verification failed. Check your connection or content blocker and retry verification.');
-}
+let busy = false;
 
 function loadTurnstile() {
-  const api = document.createElement('script');
-  api.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-  api.async = true;
-  api.onerror = () => updateVerification('', 'Verification could not load. Check your connection and reload the page.');
-  api.onload = () => {
-    let size;
-    // Flexible widgets require at least 300px of available width.
-    new ResizeObserver(() => {
-      const nextSize = widget.clientWidth < 300 ? 'compact' : 'flexible';
-      if (size === nextSize) return;
-      size = nextSize;
-      updateVerification('');
+  if (window.turnstile) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const api = document.createElement('script');
+    const fail = () => {
+      clearTimeout(timer);
+      api.remove();
+      reject(new Error('Verification could not load. Check your connection and try again.'));
+    };
+    const timer = setTimeout(fail, 15000);
+    api.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    api.async = true;
+    api.onerror = fail;
+    api.onload = () => {
+      clearTimeout(timer);
+      if (window.turnstile) resolve();
+      else fail();
+    };
+    document.head.append(api);
+  });
+}
+
+async function verifyInquiry() {
+  await loadTurnstile();
+  // Each attempt owns its widget and promise. Late callbacks cannot submit again.
+  let widgetId;
+  let timer;
+  try {
+    return await new Promise((resolve, reject) => {
+      const fail = () => reject(new Error('Verification failed. Please try again.'));
+      const timeout = () => reject(new Error('Verification timed out. Please try again.'));
+      timer = setTimeout(timeout, 300000);
       try {
-        if (widgetId != null) turnstile.remove(widgetId);
         widgetId = turnstile.render(widget, {
           sitekey: TURNSTILE_SITE_KEY,
           theme: 'dark',
-          size,
-          callback: token => updateVerification(token),
-          'expired-callback': () => updateVerification('', 'Verification expired. Please verify again.'),
-          'timeout-callback': () => updateVerification('', 'Verification timed out. Please verify again.'),
-          'error-callback': verificationFailed
+          size: widget.clientWidth < 300 ? 'compact' : 'flexible',
+          execution: 'execute',
+          retry: 'never',
+          'refresh-expired': 'never',
+          'refresh-timeout': 'never',
+          callback: token => typeof token === 'string' && token.trim() ? resolve(token) : fail(),
+          'expired-callback': () => reject(new Error('Verification expired. Please try again.')),
+          'timeout-callback': timeout,
+          'error-callback': fail
         });
+        if (widgetId == null) return fail();
+        turnstile.execute(widgetId);
       } catch {
-        verificationFailed();
+        fail();
       }
-    }).observe(widget);
-  };
-  document.head.append(api);
+    });
+  } finally {
+    clearTimeout(timer);
+    if (widgetId != null) turnstile.remove(widgetId);
+  }
 }
 
-function setSending(active) {
-  sending = active;
-  submitButton.disabled = sending || !turnstileToken;
-  buttonLabel.textContent = sending ? 'Sending…' : idleLabel;
-  for (const field of fields) field.disabled = sending;
+function setBusy(label) {
+  busy = Boolean(label);
+  submitButton.disabled = busy;
+  buttonLabel.textContent = label || idleLabel;
+  for (const field of fields) field.disabled = busy;
 }
 
 inquiry.addEventListener('submit', async event => {
   event.preventDefault();
-  if (MAINTENANCE_MODE || sending || !turnstileToken) return;
+  if (MAINTENANCE_MODE || busy) return;
+  verificationError.textContent = '';
+  inquiryStatus.textContent = '';
   const invalid = fields.filter(field => !validateField(field));
   if (invalid.length) {
-    inquiryStatus.textContent = '';
     invalid[0].focus();
     return;
   }
 
+  setBusy('Verifying...');
+  try {
+    const token = await verifyInquiry();
+    setBusy('Sending...');
+    await sendInquiry(token);
+  } catch (error) {
+    verificationError.textContent = error.message;
+  } finally {
+    setBusy('');
+  }
+});
+
+async function sendInquiry(turnstileToken) {
   const payload = {
     name: inquiry.querySelector('#project-client').value.trim(),
     email: inquiry.querySelector('#project-email').value.trim(),
@@ -164,7 +192,6 @@ inquiry.addEventListener('submit', async event => {
     turnstileToken
   };
 
-  setSending(true);
   inquiryStatus.classList.remove('failed');
   inquiryStatus.textContent = 'Sending your inquiry…';
   const controller = new AbortController();
@@ -207,14 +234,8 @@ inquiry.addEventListener('submit', async event => {
     inquiryStatus.textContent = prefix + ' We could not confirm submission.';
   } finally {
     clearTimeout(timeout);
-    updateVerification('');
-    setSending(false);
-    try {
-      turnstile.reset(widgetId);
-    } catch {
-      verificationFailed();
-    }
   }
-});
+}
+
 inquiry.noValidate = true;
-if (!MAINTENANCE_MODE) loadTurnstile();
+submitButton.disabled = MAINTENANCE_MODE;

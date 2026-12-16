@@ -86,15 +86,66 @@ inquiry.addEventListener('input', ({ target }) => {
   if (target.hasAttribute('aria-invalid')) validateField(target);
 });
 
-inquiry.addEventListener('submit', event => {
+const submitButton = inquiry.querySelector('button');
+const buttonLabel = submitButton.querySelector('span');
+const idleLabel = buttonLabel.textContent;
+
+function setSending(sending) {
+  submitButton.disabled = sending;
+  buttonLabel.textContent = sending ? 'Sending…' : idleLabel;
+  for (const field of fields) field.disabled = sending;
+}
+
+inquiry.addEventListener('submit', async event => {
   event.preventDefault();
+  if (MAINTENANCE_MODE || submitButton.disabled) return;
   const invalid = fields.filter(field => !validateField(field));
   if (invalid.length) {
     inquiryStatus.textContent = '';
     invalid[0].focus();
     return;
   }
-  inquiryStatus.textContent = 'Demo mode. Your inquiry was not sent or saved.';
+
+  const payload = {
+    name: inquiry.querySelector('#project-client').value.trim(),
+    email: inquiry.querySelector('#project-email').value.trim(),
+    service: inquiry.querySelector('#project-service').value,
+    budget: inquiry.querySelector('#project-budget').value,
+    message: inquiry.querySelector('#project-description').value.trim()
+  };
+
+  setSending(true);
+  inquiryStatus.classList.remove('failed');
+  inquiryStatus.textContent = 'Sending your test inquiry…';
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 20000);
+  try {
+    const response = await fetch(SUPABASE_REST_URL + 'inquiries', {
+      method: 'POST',
+      headers: {
+        apikey: SUPABASE_PUBLISHABLE_KEY,
+        'Content-Type': 'application/json',
+        Prefer: 'return=minimal'
+      },
+      body: JSON.stringify(payload),
+      signal: controller.signal,
+      redirect: 'error'
+    });
+    if (!response.ok) {
+      inquiryStatus.classList.add('failed');
+      inquiryStatus.textContent = 'The server rejected your inquiry. Your entries are still here. Please try again later.';
+      return;
+    }
+    inquiry.reset();
+    for (const field of fields) field.removeAttribute('aria-invalid');
+    inquiryStatus.textContent = 'Your test inquiry was submitted successfully.';
+  } catch {
+    inquiryStatus.classList.add('failed');
+    inquiryStatus.textContent = 'We could not confirm delivery. Your entries are still here. Check your connection before retrying.';
+  } finally {
+    clearTimeout(timeout);
+    setSending(false);
+  }
 });
 inquiry.noValidate = true;
-inquiry.querySelector('button').disabled = false;
+setSending(false);

@@ -119,10 +119,20 @@ details p { padding: 0 0 25px 55px }
   color-scheme: dark;
   font-size: 15px;
 }
-#demo-note, #inquiry .description, #inquiry button, #inquiry [role="status"] {
+#test-note, #inquiry .description, #inquiry button, #inquiry [role="status"] {
   grid-column: 1 / -1;
 }
-#demo-note { color: #c1becb; line-height: 1.5 }
+#test-note {
+  padding: 14px 16px;
+  border-left: 3px solid #ac7aff;
+  border-radius: 6px;
+  background: #9256ff14;
+  color: #d9c4ff;
+  line-height: 1.5;
+}
+#test-note strong { color: #faf9ff }
+#inquiry button:disabled { cursor: wait; opacity: .8; transform: none }
+#inquiry [role="status"].failed { color: #ffb6bf; border-color: #b36176 }
 #inquiry .field { min-width: 0 }
 #inquiry label { display: block; margin-bottom: 9px }
 #inquiry :is(input, select, textarea) {

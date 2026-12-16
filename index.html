@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Nova AI Studio — Websites, Chatbots & Automation</title>
-  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="style.css?v=3">
   <link rel="stylesheet" href="maintenance.css">
   <script src="config.js"></script>
   <script>
@@ -120,8 +120,8 @@
   <section id="contact">
     <small>Contact</small>
     <h2>Let’s talk about your project.</h2>
-    <form id="inquiry" autocomplete="off" aria-label="Project inquiry" aria-describedby="demo-note">
-      <div id="demo-note">Demo mode · All fields are required. Nothing is sent or saved.</div>
+    <form id="inquiry" autocomplete="off" aria-label="Project inquiry" aria-describedby="test-note">
+      <div id="test-note"><strong>Test data only.</strong> Submissions are stored in Supabase. Use fictional details only. All fields are required.</div>
       <div class="field client">
         <label for="project-client">Your name</label>
         <input type="text" placeholder="Full name" pattern=".*\S.*" id="project-client" required aria-describedby="client-error">
@@ -167,7 +167,7 @@
         <textarea rows="4" placeholder="What would you like to build?" id="project-description" required aria-describedby="description-error"></textarea>
         <span class="error" id="description-error"></span>
       </div>
-      <button class="pill primary" type="submit" disabled>Check inquiry <svg class="arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14"/></svg></button>
+      <button class="pill primary" type="submit" disabled><span>Send test inquiry</span> <svg class="arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14"/></svg></button>
       <div role="status"></div>
     </form>
     <em>hello@nova.example</em>
@@ -181,7 +181,7 @@
   if (showSite) {
     document.querySelector('.upgrade').replaceWith(studio.content);
     const script = document.createElement('script');
-    script.src = 'script.js?v=2';
+    script.src = 'script.js?v=3';
     document.body.append(script);
   }
   studio.remove();

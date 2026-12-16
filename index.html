@@ -168,7 +168,7 @@
         <span class="error" id="description-error"></span>
       </div>
       <div class="verification">
-        <div id="turnstile"></div>
+        <div id="inquiry-turnstile"></div>
         <div id="verification-error" class="error" role="alert"></div>
       </div>
       <button class="pill primary" type="submit" disabled><span>Send inquiry</span> <svg class="arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14"/></svg></button>
@@ -185,7 +185,7 @@
   if (showSite) {
     document.querySelector('.upgrade').replaceWith(studio.content);
     const script = document.createElement('script');
-    script.src = 'script.js?v=6';
+    script.src = 'script.js?v=7';
     document.body.append(script);
   }
   studio.remove();

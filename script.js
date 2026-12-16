@@ -90,44 +90,67 @@ const submitButton = inquiry.querySelector('[type="submit"]');
 const buttonLabel = submitButton.querySelector('span');
 const idleLabel = buttonLabel.textContent;
 
-const widget = document.getElementById('turnstile');
+const widget = document.getElementById('inquiry-turnstile');
 const verificationError = document.getElementById('verification-error');
 let busy = false;
 
+function hasTurnstileApi(api) {
+  return ['ready', 'render', 'execute', 'remove'].every(method => typeof api?.[method] === 'function');
+}
+
+function logTurnstileError(stage, code) {
+  const safeCode = /^\d{1,8}$/.test(String(code)) ? code : 'unavailable';
+  console.error('[Turnstile]', stage, 'code:', safeCode);
+}
+
 function loadTurnstile() {
-  if (window.turnstile) return Promise.resolve();
   return new Promise((resolve, reject) => {
-    const api = document.createElement('script');
-    const fail = () => {
+    let script;
+    const fail = code => {
       clearTimeout(timer);
-      api.remove();
+      script?.remove();
+      logTurnstileError('API initialization failed', code);
       reject(new Error('Verification could not load. Check your connection and try again.'));
     };
     const timer = setTimeout(fail, 15000);
-    api.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-    api.async = true;
-    api.onerror = fail;
-    api.onload = () => {
-      clearTimeout(timer);
-      if (window.turnstile) resolve();
-      else fail();
+    const initialize = () => {
+      const api = window.turnstile;
+      if (!hasTurnstileApi(api)) return fail();
+      try {
+        api.ready(() => {
+          clearTimeout(timer);
+          console.debug('[Turnstile] API ready');
+          resolve(api);
+        });
+      } catch (error) {
+        fail(error.code);
+      }
     };
-    document.head.append(api);
+    if (hasTurnstileApi(window.turnstile)) return initialize();
+    script = document.createElement('script');
+    script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    // Cloudflare ready() requires a script without async or defer.
+    script.async = false;
+    script.onerror = () => fail();
+    script.onload = initialize;
+    document.head.append(script);
   });
 }
 
-async function verifyInquiry() {
-  await loadTurnstile();
-  // Each attempt owns its widget and promise. Late callbacks cannot submit again.
-  let widgetId;
+async function verifyInquiry(api, attempt) {
   let timer;
   try {
     return await new Promise((resolve, reject) => {
-      const fail = () => reject(new Error('Verification failed. Please try again.'));
-      const timeout = () => reject(new Error('Verification timed out. Please try again.'));
+      const fail = (stage, message, code) => {
+        logTurnstileError(stage, code);
+        reject(new Error(message));
+        return true;
+      };
+      const failed = 'Verification failed. Please try again.';
+      const timeout = () => fail('Timeout', 'Verification timed out. Please try again.');
       timer = setTimeout(timeout, 300000);
       try {
-        widgetId = turnstile.render(widget, {
+        attempt.id = api.render(widget, {
           sitekey: TURNSTILE_SITE_KEY,
           theme: 'dark',
           size: widget.clientWidth < 300 ? 'compact' : 'flexible',
@@ -135,20 +158,23 @@ async function verifyInquiry() {
           retry: 'never',
           'refresh-expired': 'never',
           'refresh-timeout': 'never',
-          callback: token => typeof token === 'string' && token.trim() ? resolve(token) : fail(),
-          'expired-callback': () => reject(new Error('Verification expired. Please try again.')),
+          callback: token => {
+            if (typeof token !== 'string' || !token.trim()) return fail('Empty response', failed);
+            resolve(token);
+          },
+          'expired-callback': () => fail('Expired', 'Verification expired. Please try again.'),
           'timeout-callback': timeout,
-          'error-callback': fail
+          'error-callback': code => fail('Challenge failed', failed, code)
         });
-        if (widgetId == null) return fail();
-        turnstile.execute(widgetId);
-      } catch {
-        fail();
+        if (!attempt.id) return fail('Missing widget ID', failed);
+        console.debug('[Turnstile] Widget registered, requesting execution');
+        api.execute(attempt.id);
+      } catch (error) {
+        fail(attempt.id ? 'Execution failed' : 'Render failed', failed, error.code);
       }
     });
   } finally {
     clearTimeout(timer);
-    if (widgetId != null) turnstile.remove(widgetId);
   }
 }
 
@@ -171,13 +197,24 @@ inquiry.addEventListener('submit', async event => {
   }
 
   setBusy('Verifying...');
+  const attempt = {};
+  let api;
   try {
-    const token = await verifyInquiry();
+    api = await loadTurnstile();
+    const token = await verifyInquiry(api, attempt);
+    console.debug('[Turnstile] Response received, submitting inquiry');
     setBusy('Sending...');
     await sendInquiry(token);
   } catch (error) {
     verificationError.textContent = error.message;
   } finally {
+    if (attempt.id) {
+      try {
+        api.remove(attempt.id);
+      } catch (error) {
+        logTurnstileError('Cleanup failed', error.code);
+      }
+    }
     setBusy('');
   }
 });
@@ -207,6 +244,7 @@ async function sendInquiry(turnstileToken) {
       signal: controller.signal,
       redirect: 'error'
     });
+    console.debug('[submit-inquiry] HTTP status', response.status);
     if (response.status === 201) {
       const result = await response.json();
       if (result?.success === true) {
